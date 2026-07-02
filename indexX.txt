@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projek Thinkers - Sistem Pemantauan Parit Culvert</title>
+    <style>
+        :root {
+            --bg-primary: #121214;
+            --bg-secondary: #1a1a1e;
+            --bg-card: #222227;
+            --text-main: #ffffff;
+            --text-muted: #a0a0aa;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-blue: #3b82f6;
+            --border-color: #2e2e35;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .dashboard-container {
+            width: 100%;
+            max-width: 1200px;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+
+        .logo-section h1 {
+            font-size: 20px;
+            color: var(--accent-amber);
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo-section p {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .live-badge {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--accent-red);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-red);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+            100% { transform: scale(0.9); opacity: 1; }
+        }
+
+        /* Layout Grid via Block / Table Behavior for robustness */
+        .main-layout {
+            display: table;
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 20px 0;
+            margin-left: -20px;
+            margin-right: -20px;
+        }
+
+        .column-left, .column-right {
+            display: table-cell;
+            vertical-align: top;
+        }
+
+        .column-left {
+            width: 40%;
+        }
+
+        .column-right {
+            width: 60%;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        /* Status Circle Section */
+        .status-box {
+            text-align: center;
+            padding: 30px 10px;
+        }
+
+        .status-circle {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            border: 8px solid var(--accent-red);
+            display: inline-flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 16px;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.2);
+            background-color: rgba(239, 68, 68, 0.03);
+            transition: all 0.3s ease;
+        }
+
+        .status-circle.normal {
+            border-color: var(--accent-green);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+            background-color: rgba(16, 185, 129, 0.03);
+        }
+
+        .status-circle.amaran {
+            border-color: var(--accent-amber);
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);
+            background-color: rgba(245, 158, 11, 0.03);
+        }
+
+        .status-text {
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .status-circle.normal .status-text { color: var(--accent-green); }
+        .status-circle.amaran .status-text { color: var(--accent-amber); }
+        .status-circle.bahaya .status-text { color: var(--accent-red); }
+
+        .status-circle p {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .level-indicator {
+            font-size: 15px;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+
+        /* Culvert Diagram Styling */
+        .culvert-diagram {
+            position: relative;
+            height: 200px;
+            background: #2a2a32;
+            border-radius: 6px;
+            margin-top: 15px;
+            overflow: hidden;
+            border: 2px solid #3f3f46;
+        }
+
+        .culvert-pipe {
+            position: absolute;
+            bottom: 0;
+            left: 5%;
+            width: 90%;
+            height: 140px;
+            background: #1e1e24;
+            border: 4px solid #52525b;
+            border-bottom: none;
+            border-radius: 70px 70px 0 0;
+        }
+
+        .water-layer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 85%;
+            background: rgba(59, 130, 246, 0.6);
+            border-top: 2px solid var(--accent-blue);
+            transition: height 0.5s ease;
+        }
+
+        .sensor-node {
+            position: absolute;
+            right: 15%;
+            width: 14px;
+            height: 14px;
+            background-color: #52525b;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            z-index: 10;
+        }
+
+        .sensor-node::after {
+            position: absolute;
+            left: 22px;
+            top: -4px;
+            font-size: 11px;
+            font-weight: bold;
+            white-space: nowrap;
+            color: var(--text-muted);
+            padding: 2px 6px;
+            background: #121214;
+            border-radius: 4px;
+            border: 1px solid #3f3f46;
+        }
+
+        /* Sensor Node positions & active styles */
+        .node-hhl { bottom: 110px; }
+        .node-hhl::after { content: "HHL (D6) - Paras 3 (Bahaya)"; }
+        .node-hhl.active { background-color: var(--accent-red); box-shadow: 0 0 10px var(--accent-red); }
+        .node-hhl.active::after { color: var(--accent-red); border-color: var(--accent-red); }
+
+        .node-hl { bottom: 70px; }
+        .node-hl::after { content: "HL (D3) - Paras 2 (Amaran)"; }
+        .node-hl.active { background-color: var(--accent-amber); box-shadow: 0 0 10px var(--accent-amber); }
+        .node-hl.active::after { color: var(--accent-amber); border-color: var(--accent-amber); }
+
+        .node-ll { bottom: 30px; }
+        .node-ll::after { content: "LL (D2) - Paras 1 (Normal)"; }
+        .node-ll.active { background-color: var(--accent-green); box-shadow: 0 0 10px var(--accent-green); }
+        .node-ll.active::after { color: var(--accent-green); border-color: var(--accent-green); }
+
+        /* Tech stats rows */
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #2e2e35;
+            font-size: 13.5px;
+        }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: var(--text-muted); }
+        .stat-value { font-weight: 600; }
+        .value-green { color: var(--accent-green); }
+        .value-amber { color: var(--accent-amber); }
+
+        /* Log Table styling */
+        .log-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+            text-align: left;
+        }
+
+        .log-table th {
+            color: var(--text-muted);
+            padding: 8px 10px;
+            border-bottom: 2px solid var(--border-color);
+            font-weight: 600;
+        }
+
+        .log-table td {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .log-table tr:hover {
+            background-color: rgba(255,255,255,0.02);
+        }
+
+        .badge {
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 10.5px;
+        }
+        .badge-red { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); border: 1px solid rgba(239, 68, 68, 0.3); }
+        .badge-amber { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.3); }
+        .badge-green { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); border: 1px solid rgba(16, 185, 129, 0.3); }
+
+        /* Interactive Simulation Buttons for demonstration */
+        .sim-panel {
+            margin-top: 15px;
+            padding: 12px;
+            background: #1a1a1e;
+            border-radius: 6px;
+            border: 1px dashed var(--border-color);
+            text-align: center;
+        }
+        .sim-btn {
+            background: #2e2e35;
+            color: white;
+            border: 1px solid #3f3f46;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin: 0 4px;
+            transition: all 0.2s;
+        }
+        .sim-btn:hover { background: #3f3f46; }
+        .sim-btn.active-btn { background: var(--accent-blue); border-color: var(--accent-blue); }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <header>
+        <div class="logo-section">
+            <h1>⚙️ Thinkers </h1>
+            <p>Sistem Pemantauan Paras Air Culvert Lebuhraya • Version 1.02</p>
+        </div>
+        <div class="live-badge">
+            <div class="live-dot"></div>
+            SAMBUNGAN GPRS (SIM800L) AKTIF
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <!-- COLUMN LEFT: STATUS CIRCLE & LIVE VISUALIZATION -->
+        <div class="column-left">
+            <div class="card status-box">
+                <div class="card-title">Status Sistem Semasa</div>
+                <div class="status-circle bahaya" id="statusCircle">
+                    <span class="status-text" id="statusText">BAHAYA</span>
+                    <p id="timeLabel">Kemaskini: 10:30 AM</p>
+                </div>
+                <div class="level-indicator" id="levelIndicator">Paras Air Terkini: <span style="color: var(--accent-red)">Paras 3 (Mencapai Had Atas)</span></div>
+                
+                <!-- Simulated Culvert Diagram -->
+                <div class="culvert-diagram">
+                    <div class="culvert-pipe">
+                        <div class="water-layer" id="waterLayer" style="height: 85%;"></div>
+                    </div>
+                    <div class="sensor-node node-hhl active" id="nodeHHL"></div>
+                    <div class="sensor-node node-hl active" id="nodeHL"></div>
+                    <div class="sensor-node node-ll active" id="nodeLL"></div>
+                </div>
+            </div>
+            
+            <!-- Simulation controller for user interaction -->
+            <div class="sim-panel">
+                <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">🔧 Klik butang bawah untuk simulasi paras air di parit:</p>
+                <button class="sim-btn" onclick="setWaterLevel(0)">Kering / Normal</button>
+                <button class="sim-btn" onclick="setWaterLevel(1)">Paras 1</button>
+                <button class="sim-btn" onclick="setWaterLevel(2)">Paras 2</button>
+                <button class="sim-btn active-btn" id="btn3" onclick="setWaterLevel(3)">Paras 3</button>
+            </div>
+        </div>
+
+        <!-- COLUMN RIGHT: TECH STATS & HISTORY LOG -->
+        <div class="column-right">
+            <!-- Hardware / Telemetry Data -->
+            <div class="card">
+                <div class="card-title">STATUS COMPONENT (HARDWARE) </div>
+                <div class="stat-row">
+                    <span class="stat-label">Mikropengawal Utama</span>
+                    <span class="stat-value">Arduino Nano V3 (ATMega328P)</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Voltan Bateri Utama</span>
+                    <span class="stat-value" id="batteryVal">13.8V <span class="value-green">(Normal)</span></span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Input Panel Solar</span>
+                    <span class="stat-value" id="solarVal">19.2V <span class="value-amber">(Mengecas - PWM 10A)</span></span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Kekuatan Isyarat GSM (SIM800L)</span>
+                    <span class="stat-value" style="color: var(--accent-green)">Cemerlang (CSQ 24/32)</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Sistem Simpanan Backup</span>
+                    <span class="stat-value">Kad MicroSD (4GB FAT32 Offline Log)</span>
+                </div>
+            </div>
+
+            <!-- Historical Log / SMS Alerts Send Queue -->
+            <div class="card">
+                <div class="card-title">Sejarah Log & Notifikasi SMS Kecemasan</div>
+                <table class="log-table">
+                    <thead>
+                        <tr>
+                            <th>Tarikh & Masa</th>
+                            <th>Status Paras</th>
+                            <th>Tindakan / Notifikasi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logBody">
+                        <tr>
+                            <td>2026-06-19 10:30:15</td>
+                            <td><span class="badge badge-red">PARAS 3</span></td>
+                            <td>Mesej Amaran SMS dihantar ke nombor TMC (01x-xxxxx) • Fail Disimpan ke SD Card</td>
+                        </tr>
+                        <tr>
+                            <td>2026-06-19 10:15:00</td>
+                            <td><span class="badge badge-amber">PARAS 2</span></td>
+                            <td>Voltan stabil • Pengemaskinian GPRS Web Server Sukses</td>
+                        </tr>
+                        <tr>
+                            <td>2026-06-19 09:15:00</td>
+                            <td><span class="badge badge-green">PARAS 1</span></td>
+                            <td>Sistem Normal • Bacaan data per jam direkodkan</td>
+                        </tr>
+                        <tr>
+                            <td>2026-06-19 08:15:00</td>
+                            <td><span class="badge badge-green">NORMAL</span></td>
+                            <td>Sistem diaktifkan bermula waktu pagi (Kuasa Bateri 12.6V)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setWaterLevel(level) {
+        // Remove active state from all simulation buttons
+        const buttons = document.querySelectorAll('.sim-btn');
+        buttons.forEach(btn => btn.classList.remove('active-btn'));
+        
+        // Target specific nodes and layers
+        const circle = document.getElementById('statusCircle');
+        const text = document.getElementById('statusText');
+        const indicator = document.getElementById('levelIndicator');
+        const water = document.getElementById('waterLayer');
+        const nLL = document.getElementById('nodeLL');
+        const nHL = document.getElementById('nodeHL');
+        const nHHL = document.getElementById('nodeHHL');
+        const logBody = document.getElementById('logBody');
+        
+        // Get current time
+        const now = new Date();
+        const timeString = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('timeLabel').innerText = "Kemaskini: " + timeString;
+        
+        let statusDate = now.toISOString().slice(0,10) + " " + now.toTimeString().slice(0,8);
+
+        // Reset all nodes
+        nLL.classList.remove('active');
+        nHL.classList.remove('active');
+        nHHL.classList.remove('active');
+        circle.className = "status-circle";
+
+        let logRow = document.createElement('tr');
+
+        if (level === 0) {
+            circle.classList.add('normal');
+            text.innerText = "NORMAL";
+            indicator.innerHTML = `Paras Air Terkini: <span style="color: var(--accent-green)">Kering / Selamat</span>`;
+            water.style.height = "10%";
+            logRow.innerHTML = `<td>${statusDate}</td><td><span class="badge badge-green">NORMAL</span></td><td>Paras air surut di bawah culvert • Rekod disimpan</td>`;
+        } else if (level === 1) {
+            circle.classList.add('normal');
+            text.innerText = "NORMAL";
+            indicator.innerHTML = `Paras Air Terkini: <span style="color: var(--accent-green)">Paras 1 (D2 Terendam)</span>`;
+            water.style.height = "35%";
+            nLL.classList.add('active');
+            logRow.innerHTML = `<td>${statusDate}</td><td><span class="badge badge-green">PARAS 1</span></td><td>Air mencecah Float Sensor LL • Log disimpan</td>`;
+        } else if (level === 2) {
+            circle.classList.add('amaran');
+            text.innerText = "AMARAN";
+            indicator.innerHTML = `Paras Air Terkini: <span style="color: var(--accent-amber)">Paras 2 (D3 Terendam)</span>`;
+            water.style.height = "60%";
+            nLL.classList.add('active');
+            nHL.classList.add('active');
+            logRow.innerHTML = `<td>${statusDate}</td><td><span class="badge badge-amber">PARAS 2</span></td><td>Air naik ke Sensor HL • Bersedia untuk sebarang amaran</td>`;
+        } else if (level === 3) {
+            circle.classList.add('bahaya');
+            text.innerText = "BAHAYA";
+            indicator.innerHTML = `Paras Air Terkini: <span style="color: var(--accent-red)">Paras 3 (D6 Terendam)</span>`;
+            water.style.height = "85%";
+            nLL.classList.add('active');
+            nHL.classList.add('active');
+            nHHL.classList.add('active');
+            logRow.innerHTML = `<td>${statusDate}</td><td><span class="badge badge-red">PARAS 3</span></td><td><strong>BAHAYA!</strong> SMS kecemasan dihantar keluar dan siren diaktifkan</td>`;
+        }
+
+        // Prepend new simulation action to history table
+        logBody.insertBefore(logRow, logBody.firstChild);
+    }
+</script>
+
+</body>
+</html>
